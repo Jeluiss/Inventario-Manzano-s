@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>PescaStock Pro - Inventario de Pescados y Mariscos</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter & Roboto -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Material Symbols Rounded (Android Icons) -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,1,0" />
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        ocean: {
+                            950: '#081226',
+                            900: '#0f172a',
+                            800: '#1e3a8a',
+                            700: '#1d4ed8',
+                            600: '#0284c7',
+                            500: '#0ea5e9',
+                            100: '#e0f2fe',
+                            50: '#f0f9ff'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos tipo Android Material Design */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            background-color: #f1f5f9;
+        }
+        
+        input, select, textarea {
+            user-select: text;
+        }
+
+        /* Ocultar barra de desplazamiento manteniendo scroll fluido */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Efecto ripple/toque Android */
+        .android-ripple {
+            transition: transform 0.12s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s ease;
+        }
+        .android-ripple:active {
+            transform: scale(0.97);
+        }
+
+        /* Elevación Material */
+        .mat-card {
+            box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.08), 0 1px 4px -1px rgba(15, 23, 42, 0.04);
+        }
+        .mat-fab {
+            box-shadow: 0 6px 16px -2px rgba(2, 132, 199, 0.45), 0 3px 6px -2px rgba(15, 23, 42, 0.2);
+        }
+        .mat-bottom-nav {
+            box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.06);
+        }
+
+        /* Animación de entrada para Bottom Sheets */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.5; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-sheet {
+            animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-24">
+
+    <!-- Contenedor Principal Tipo App Android (Centrado en pantallas grandes, full en móvil) -->
+    <div id="app" class="max-w-md mx-auto min-h-screen bg-slate-100 relative shadow-2xl flex flex-col">
+
+        <!-- ANDROID TOP APP BAR -->
+        <header class="bg-gradient-to-r from-ocean-900 via-ocean-800 to-ocean-700 text-white sticky top-0 z-30 px-4 pt-3 pb-4 rounded-b-3xl shadow-lg">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/20">
+                        <span class="material-symbols-rounded text-sky-300 text-2xl">set_meal</span>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-extrabold tracking-tight leading-none">PescaStock Pro</h1>
+                        <p class="text-[11px] text-sky-200 font-medium mt-0.5 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Control de Cámara & Bodega
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-1">
+                    <!-- Botón Calculadora Rápida -->
+                    <button onclick="openModal('modal-calculator')" title="Calculadora Cajas a Kilos" class="p-2.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 transition text-white flex items-center justify-center">
+                        <span class="material-symbols-rounded text-[22px]">calculate</span>
+                    </button>
+                    <!-- Botón Exportar / Opciones -->
+                    <button onclick="openModal('modal-settings')" title="Exportar y Datos" class="p-2.5 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 transition text-white flex items-center justify-center">
+                        <span class="material-symbols-rounded text-[22px]">more_vert</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- RESUMEN / DASHBOARD TARJETAS SUPERIORES -->
+            <div class="grid grid-cols-3 gap-2.5 mt-4">
+                <div class="bg-white/12 backdrop-blur-md border border-white/15 rounded-2xl p-2.5">
+                    <div class="flex items-center gap-1 text-sky-200 text-[11px] font-medium">
+                        <span class="material-symbols-rounded text-[15px]">inventory_2</span>
+                        <span>Cajas Totales</span>
+                    </div>
+                    <p id="stat-total-boxes" class="text-xl font-extrabold text-white mt-0.5 tracking-tight">0</p>
+                </div>
+                
+                <div class="bg-white/12 backdrop-blur-md border border-white/15 rounded-2xl p-2.5">
+                    <div class="flex items-center gap-1 text-emerald-200 text-[11px] font-medium">
+                        <span class="material-symbols-rounded text-[15px]">scale</span>
+                        <span>Kilos Totales</span>
+                    </div>
+                    <p id="stat-total-kg" class="text-xl font-extrabold text-emerald-300 mt-0.5 tracking-tight">0 <span class="text-xs font-semibold">kg</span></p>
+                </div>
+
+                <div onclick="filterLowStock()" class="bg-white/12 backdrop-blur-md border border-white/15 rounded-2xl p-2.5 cursor-pointer active:bg-white/20 transition">
+                    <div class="flex items-center gap-1 text-amber-200 text-[11px] font-medium">
+                        <span class="material-symbols-rounded text-[15px]">warning</span>
+                        <span>Stock Bajo</span>
+                    </div>
+                    <p id="stat-low-stock" class="text-xl font-extrabold text-amber-300 mt-0.5 tracking-tight">0</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- BOTONES DE ACCIÓN RÁPIDA (ENTRADAS Y SALIDAS) -->
+        <div class="px-4 -mt-2.5 z-20">
+            <div class="grid grid-cols-2 gap-3 bg-white p-2 rounded-2xl mat-card border border-slate-200/70">
+                <button onclick="openMovementModal('IN')" class="android-ripple flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-3 rounded-xl shadow-sm text-sm">
+                    <span class="material-symbols-rounded text-xl">add_box</span>
+                    <span>ENTRADA</span>
+                </button>
+                <button onclick="openMovementModal('OUT')" class="android-ripple flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-3 rounded-xl shadow-sm text-sm">
+                    <span class="material-symbols-rounded text-xl">indeterminate_check_box</span>
+                    <span>SALIDA</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- CONTENIDO PRINCIPAL POR PESTAÑAS -->
+        <main class="flex-1 px-4 pt-4 pb-6">
+
+            <!-- ================= VISTA 1: INVENTARIO / ESPECIES ================= -->
+            <section id="view-inventory" class="space-y-3">
+                <!-- Barra de Búsqueda y Filtros -->
+                <div class="flex gap-2">
+                    <div class="relative flex-1">
+                        <span class="material-symbols-rounded absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xl">search</span>
+                        <input type="text" id="search-species" oninput="renderInventory()" placeholder="Buscar especie (ej. Pulpo, Robalo)..." 
+                            class="w-full pl-10 pr-4 py-2.5 bg-white rounded-2xl border border-slate-200 text-sm focus:outline-none focus:border-ocean-600 focus:ring-2 focus:ring-ocean-500/20">
+                    </div>
+                    <button onclick="openSpeciesModal()" class="android-ripple bg-ocean-700 text-white px-3.5 rounded-2xl flex items-center justify-center gap-1 font-semibold text-sm shadow-sm">
+                        <span class="material-symbols-rounded text-xl">add</span>
+                        <span>Especie</span>
+                    </button>
+                </div>
+
+                <!-- Chips de Categoría -->
+                <div class="flex gap-2 overflow-x-auto no-scrollbar py-1" id="category-chips">
+                    <button onclick="setCategoryFilter('ALL')" data-cat="ALL" class="cat-chip active px-3.5 py-1.5 rounded-full text-xs font-bold bg-ocean-800 text-white whitespace-nowrap transition">
+                        Todos
+                    </button>
+                    <button onclick="setCategoryFilter('Pescado')" data-cat="Pescado" class="cat-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition">
+                        🐟 Pescados
+                    </button>
+                    <button onclick="setCategoryFilter('Marisco')" data-cat="Marisco" class="cat-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition">
+                        🦐 Mariscos
+                    </button>
+                    <button onclick="setCategoryFilter('Molusco/Crustáceo')" data-cat="Molusco/Crustáceo" class="cat-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition">
+                        🐙 Moluscos / Crustáceos
+                    </button>
+                    <button onclick="setCategoryFilter('LOW')" data-cat="LOW" class="cat-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap transition">
+                        ⚠️ Stock Bajo
+                    </button>
+                </div>
+
+                <!-- Lista de Tarjetas de Especies -->
+                <div id="inventory-list" class="space-y-3">
+                    <!-- Renderizado dinámicamente por JS -->
+                </div>
+            </section>
+
+            <!-- ================= VISTA 2: HISTORIAL / KARDEX ================= -->
+            <section id="view-kardex" class="hidden space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-extrabold text-slate-800">Historial de Movimientos</h2>
+                    <span id="kardex-count" class="text-xs font-semibold bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full">0 reg.</span>
+                </div>
+
+                <!-- Filtros Kardex -->
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="kardex-filter-species" onchange="renderKardex()" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-ocean-600">
+                        <option value="ALL">Todas las especies</option>
+                    </select>
+                    <select id="kardex-filter-type" onchange="renderKardex()" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-ocean-600">
+                        <option value="ALL">Entradas y Salidas</option>
+                        <option value="IN">🟢 Solo Entradas</option>
+                        <option value="OUT">🔴 Solo Salidas</option>
+                    </select>
+                </div>
+
+                <!-- Lista de Movimientos -->
+                <div id="kardex-list" class="space-y-2.5">
+                    <!-- Renderizado dinámicamente por JS -->
+                </div>
+            </section>
+
+            <!-- ================= VISTA 3: CONVERSOR RÁPIDO INTEGRADO ================= -->
+            <section id="view-converter" class="hidden space-y-4">
+                <div class="bg-white rounded-3xl p-5 mat-card border border-slate-200/80 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-ocean-100 text-ocean-700 flex items-center justify-center">
+                            <span class="material-symbols-rounded text-2xl">swap_horiz</span>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-extrabold text-slate-800">Conversor Cajas ↔ Kilos</h2>
+                            <p class="text-xs text-slate-500">Calcula equivalencias al instante en bodega</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Seleccionar Especie o Peso Base</label>
+                        <select id="tab-calc-species" onchange="syncTabCalcWeight()" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:border-ocean-600">
+                            <!-- Opciones dinámicas -->
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Peso Estándar por Caja (kg)</label>
+                        <input type="number" id="tab-calc-weight-per-box" value="20" step="0.01" min="0.01" oninput="calcTabBoxesToKg()"
+                            class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-base font-bold text-ocean-800 focus:outline-none focus:border-ocean-600">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3">
+                            <label class="block text-[11px] font-bold text-sky-800 uppercase mb-1">Número de Cajas</label>
+                            <input type="number" id="tab-calc-boxes" value="1" step="0.5" min="0" oninput="calcTabBoxesToKg()"
+                                class="w-full bg-white border border-sky-200 rounded-xl px-3 py-2 text-lg font-extrabold text-slate-900 focus:outline-none focus:border-sky-600">
+                        </div>
+
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+                            <label class="block text-[11px] font-bold text-emerald-800 uppercase mb-1">Total Kilogramos</label>
+                            <input type="number" id="tab-calc-kg" value="20" step="0.1" min="0" oninput="calcTabKgToBoxes()"
+                                class="w-full bg-white border border-emerald-200 rounded-xl px-3 py-2 text-lg font-extrabold text-emerald-700 focus:outline-none focus:border-emerald-600">
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900 text-white rounded-2xl p-4 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-slate-400">Resultado de conversión</p>
+                            <p id="tab-calc-summary" class="text-sm font-bold text-sky-300 mt-0.5">1 caja × 20 kg = 20.00 kg</p>
+                        </div>
+                        <span class="material-symbols-rounded text-3xl text-emerald-400">check_circle</span>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- ANDROID BOTTOM NAVIGATION BAR -->
+        <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-slate-200 mat-bottom-nav z-30 px-2 py-1.5">
+            <div class="grid grid-cols-3 gap-1">
+                <button onclick="switchTab('inventory')" id="nav-inventory" class="nav-btn active flex flex-col items-center justify-center py-1.5 rounded-2xl text-ocean-700 transition">
+                    <div class="nav-pill bg-ocean-100 px-5 py-1 rounded-full transition-colors">
+                        <span class="material-symbols-rounded text-[22px] block">inventory</span>
+                    </div>
+                    <span class="text-[11px] font-bold mt-1">Inventario</span>
+                </button>
+
+                <button onclick="switchTab('kardex')" id="nav-kardex" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 transition">
+                    <div class="nav-pill px-5 py-1 rounded-full transition-colors">
+                        <span class="material-symbols-rounded text-[22px] block">receipt_long</span>
+                    </div>
+                    <span class="text-[11px] font-semibold mt-1">Kardex</span>
+                </button>
+
+                <button onclick="switchTab('converter')" id="nav-converter" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 transition">
+                    <div class="nav-pill px-5 py-1 rounded-full transition-colors">
+                        <span class="material-symbols-rounded text-[22px] block">scale</span>
+                    </div>
+                    <span class="text-[11px] font-semibold mt-1">Conversor</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- ==================== MODALES TIPO BOTTOM SHEET ANDROID ==================== -->
+
+        <!-- 1. MODAL REGISTRO DE ENTRADA / SALIDA -->
+        <div id="modal-movement" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden flex items-end justify-center">
+            <div class="bg-white w-full max-w-md rounded-t-3xl p-5 animate-sheet max-h-[92vh] overflow-y-auto">
+                <div class="w-10 h-1.5 bg-slate-300 rounded-full mx-auto mb-4"></div>
+                
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <div id="mov-modal-icon-box" class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                            <span id="mov-modal-icon" class="material-symbols-rounded text-2xl">add_box</span>
+                        </div>
+                        <div>
+                            <h3 id="mov-modal-title" class="text-lg font-extrabold text-slate-900">Registrar Entrada</h3>
+                            <p id="mov-modal-subtitle" class="text-xs text-slate-500">Recepción de producto en bodega</p>
+                        </div>
+                    </div>
+                    <button onclick="closeModal('modal-movement')" class="p-2 rounded-full bg-slate-100 text-slate-600">
+                        <span class="material-symbols-rounded">close</span>
+                    </button>
+                </div>
+
+                <form id="form-movement" onsubmit="submitMovement(event)" class="space-y-4">
+                    <input type="hidden" id="mov-type" value="IN">
+
+                    <!-- Seleccionar Especie -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Especie *</label>
+                        <select id="mov-species" required onchange="onMovementSpeciesChange()"
+                            class="w-full bg-slate-50 border border-slate-300 rounded-2xl px-3.5 py-3 text-sm font-bold text-slate-800 focus:outline-none focus:border-ocean-600">
+                        </select>
+                        <div id="mov-stock-indicator" class="mt-1.5 text-xs font-semibold text-slate-500 flex items-center justify-between px-1">
+                            <span>Disponible: 0 cajas (0 kg)</span>
+                            <span>Caja est.: 20 kg</span>
+                        </div>
+                    </div>
+
+                    <!-- Cantidad de Cajas y Conversión Automática a Kilos -->
+                    <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Núm. de Cajas *</label>
+                            <input type="number" id="mov-boxes" required step="0.05" min="0.05" placeholder="Ej. 5" oninput="updateMovementKgFromBoxes()"
+                                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-lg font-extrabold text-slate-900 focus:outline-none focus:border-ocean-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-ocean-700 mb-1 flex items-center justify-between">
+                                <span>Total Kilos (kg) *</span>
+                                <span class="text-[10px] bg-ocean-100 text-ocean-800 px-1.5 py-0.5 rounded">Editable</span>
+                            </label>
+                            <input type="number" id="mov-kg" required step="0.01" min="0.01" placeholder="0.00"
+                                class="w-full bg-white border border-ocean-300 rounded-xl px-3 py-2.5 text-lg font-extrabold text-ocean-800 focus:outline-none focus:border-ocean-600">
+                        </div>
+                    </div>
+
+                    <!-- Motivo / Proveedor / Cliente -->
+                    <div>
+                        <label id="mov-note-label" class="block text-xs font-bold text-slate-600 uppercase mb-1">Proveedor / Embarcación / Nota</label>
+                        <input type="text" id="mov-note" placeholder="Ej. Lancha Santa Cruz / Compra muelle"
+                            class="w-full bg-slate-50 border border-slate-300 rounded-2xl px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-ocean-600">
+                    </div>
+
+                    <button type="submit" id="mov-submit-btn" class="android-ripple w-full py-3.5 rounded-2xl font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 shadow-lg text-sm flex items-center justify-center gap-2">
+                        <span class="material-symbols-rounded">check_circle</span>
+                        <span>Confirmar Movimiento</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 2. MODAL AGREGAR / EDITAR ESPECIE -->
+        <div id="modal-species" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden flex items-end justify-center">
+            <div class="bg-white w-full max-w-md rounded-t-3xl p-5 animate-sheet max-h-[92vh] overflow-y-auto">
+                <div class="w-10 h-1.5 bg-slate-300 rounded-full mx-auto mb-4"></div>
+                
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-2xl bg-ocean-100 text-ocean-700 flex items-center justify-center">
+                            <span class="material-symbols-rounded text-2xl">set_meal</span>
+                        </div>
+                        <div>
+                            <h3 id="species-modal-title" class="text-lg font-extrabold text-slate-900">Nueva Especie</h3>
+                            <p class="text-xs text-slate-500">Configura peso estándar por caja</p>
+                        </div>
+                    </div>
+                    <button onclick="closeModal('modal-species')" class="p-2 rounded-full bg-slate-100 text-slate-600">
+                        <span class="material-symbols-rounded">close</span>
+                    </button>
+                </div>
+
+                <form id="form-species" onsubmit="submitSpecies(event)" class="space-y-4">
+                    <input type="hidden" id="sp-id">
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nombre de la Especie *</label>
+                        <input type="text" id="sp-name" required placeholder="Ej. Pulpo Maya, Robalo Blanco, Camarón..."
+                            class="w-full bg-slate-50 border border-slate-300 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:border-ocean-600">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Categoría *</label>
+                            <select id="sp-category" required class="w-full bg-slate-50 border border-slate-300 rounded-2xl px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-ocean-600">
+                                <option value="Pescado">🐟 Pescado</option>
+                                <option value="Marisco">🦐 Marisco</option>
+                                <option value="Molusco/Crustáceo">🐙 Molusco/Crustáceo</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Kg por Caja *</label>
+                            <input type="number" id="sp-weight" required step="0.01" min="0.05" value="20"
+                                class="w-full bg-slate-50 border border-slate-300 rounded-2xl px-3.5 py-2.5 text-sm font-extrabold text-ocean-800 focus:outline-none focus:border-ocean-600">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3" id="sp-initial-stock-row">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Cajas Iniciales</label>
+                            <input type="number" id="sp-boxes" step="0.05" min="0" value="0"
+                                class="w-full bg-slate-50 border border-slate-300 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:border-ocean-600">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Alerta Stock Bajo (Cajas)</label>
+                            <input type="number" id="sp-min-boxes" step="1" min="1" value="3"
+                                class="w-full bg-slate-50 border border-slate-300 rounded-2xl px-3.5 py-2.5 text-sm font-bold text-amber-700 focus:outline-none focus:border-ocean-600">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="android-ripple w-full py-3.5 rounded-2xl font-extrabold text-white bg-ocean-700 hover:bg-ocean-800 shadow-lg text-sm flex items-center justify-center gap-2">
+                        <span class="material-symbols-rounded">save</span>
+                        <span>Guardar Especie</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 3. MODAL CALCULADORA RÁPIDA (DESDE HEADER) -->
+        <div id="modal-calculator" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden flex items-end justify-center">
+            <div class="bg-white w-full max-w-md rounded-t-3xl p-5 animate-sheet">
+                <div class="w-10 h-1.5 bg-slate-300 rounded-full mx-auto mb-4"></div>
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                        <span class="material-symbols-rounded text-ocean-600">calculate</span>
+                        Calculadora Rápida
+                    </h3>
+                    <button onclick="closeModal('modal-calculator')" class="p-2 rounded-full bg-slate-100 text-slate-600">
+                        <span class="material-symbols-rounded">close</span>
+                    </button>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Especie de referencia</label>
+                        <select id="modal-calc-species" onchange="syncModalCalcWeight()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-800"></select>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">Kg / Caja</label>
+                            <input type="number" id="modal-calc-wpb" value="20" step="0.01" oninput="calcModalFromBoxes()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm font-extrabold text-ocean-800">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-sky-700 mb-1">Cajas</label>
+                            <input type="number" id="modal-calc-boxes" value="1" step="0.05" oninput="calcModalFromBoxes()" class="w-full bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-2 text-sm font-extrabold text-slate-900">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-emerald-700 mb-1">Kilos (kg)</label>
+                            <input type="number" id="modal-calc-kg" value="20" step="0.01" oninput="calcModalFromKg()" class="w-full bg-emerald-50 border border-emerald-200 rounded-xl px-2.5 py-2 text-sm font-extrabold text-emerald-800">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. MODAL OPCIONES / EXPORTAR CSV / REINICIAR -->
+        <div id="modal-settings" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden flex items-end justify-center">
+            <div class="bg-white w-full max-w-md rounded-t-3xl p-5 animate-sheet space-y-3">
+                <div class="w-10 h-1.5 bg-slate-300 rounded-full mx-auto mb-3"></div>
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-lg font-extrabold text-slate-900">Reportes y Datos</h3>
+                    <button onclick="closeModal('modal-settings')" class="p-2 rounded-full bg-slate-100 text-slate-600">
+                        <span class="material-symbols-rounded">close</span>
+                    </button>
+                </div>
+
+                <button onclick="exportInventoryCSV()" class="android-ripple w-full flex items-center gap-3 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-sm text-left">
+                    <span class="material-symbols-rounded text-emerald-600 text-2xl">download</span>
+                    <div>
+                        <p>Exportar Inventario Actual (Excel / CSV)</p>
+                        <p class="text-xs font-normal text-emerald-700">Descarga cajas y kilos por especie</p>
+                    </div>
+                </button>
+
+                <button onclick="exportKardexCSV()" class="android-ripple w-full flex items-center gap-3 p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-sky-900 font-bold text-sm text-left">
+                    <span class="material-symbols-rounded text-sky-600 text-2xl">history</span>
+                    <div>
+                        <p>Exportar Historial Kardex (Excel / CSV)</p>
+                        <p class="text-xs font-normal text-sky-700">Todas las entradas y salidas registradas</p>
+                    </div>
+                </button>
+
+                <button onclick="promptResetDemoData()" class="android-ripple w-full flex items-center gap-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-sm text-left">
+                    <span class="material-symbols-rounded text-amber-600 text-2xl">restart_alt</span>
+                    <div>
+                        <p>Restaurar Datos de Ejemplo</p>
+                        <p class="text-xs font-normal text-amber-700">Vuelve a cargar Pulpo, Robalo, Camarón y Sierra</p>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- 5. MODAL CONFIRMACIÓN PERSONALIZADO (SIN NATIVE CONFIRM/ALERT) -->
+        <div id="modal-confirm" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+                    <span class="material-symbols-rounded text-3xl">help</span>
+                </div>
+                <div class="text-center">
+                    <h4 id="confirm-title" class="text-base font-extrabold text-slate-900">¿Confirmar acción?</h4>
+                    <p id="confirm-message" class="text-xs text-slate-500 mt-1">Esta acción modificará los datos actuales.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="closeModal('modal-confirm')" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Cancelar</button>
+                    <button id="confirm-accept-btn" class="py-2.5 rounded-xl bg-ocean-700 text-white font-bold text-xs">Aceptar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ANDROID SNACKBAR / TOAST NOTIFICATION -->
+        <div id="snackbar" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-semibold transition-all duration-300 opacity-0 pointer-events-none translate-y-4 max-w-[90vw]">
+            <span id="snackbar-icon" class="material-symbols-rounded text-emerald-400 text-lg">check_circle</span>
+            <span id="snackbar-text">Acción completada</span>
+        </div>
+
+    </div>
+
+    <script>
+        // ==================== ESTADO Y PERSISTENCIA ====================
+        const STORAGE_KEYS = {
+            SPECIES: 'pescastock_species_v1',
+            MOVEMENTS: 'pescastock_movements_v1'
+        };
+
+        let speciesList = [];
+        let movementsList = [];
+        let currentCategoryFilter = 'ALL';
+
+        // Datos iniciales realistas (región costera de Campeche / Golfo)
+        const DEFAULT_SPECIES = [
+            { id: 'sp-1', name: 'Pulpo Maya', category: 'Molusco/Crustáceo', weightPerBox: 20, boxes: 18, totalKg: 360, minBoxes: 5 },
+            { id: 'sp-2', name: 'Robalo Blanco', category: 'Pescado', weightPerBox: 25, boxes: 12, totalKg: 300, minBoxes: 4 },
+            { id: 'sp-3', name: 'Camarón Grande (U-15)', category: 'Marisco', weightPerBox: 15, boxes: 8, totalKg: 120, minBoxes: 5 },
+            { id: 'sp-4', name: 'Sierra Fresca', category: 'Pescado', weightPerBox: 20, boxes: 3, totalKg: 60, minBoxes: 4 },
+            { id: 'sp-5', name: 'Mero Rojo', category: 'Pescado', weightPerBox: 22, boxes: 9, totalKg: 198, minBoxes: 3 },
+            { id: 'sp-6', name: 'Huachinango', category: 'Pescado', weightPerBox: 18, boxes: 2, totalKg: 36, minBoxes: 4 }
+        ];
+
+        const DEFAULT_MOVEMENTS = [
+            {
+                id: 'mov-1',
+                type: 'IN',
+                speciesId: 'sp-1',
+                speciesName: 'Pulpo Maya',
+                boxes: 18,
+                kg: 360,
+                note: 'Descarga Lancha "El Delfín" - Muelle',
+                date: new Date(Date.now() - 86400000 * 1.5).toISOString()
+            },
+            {
+                id: 'mov-2',
+                type: 'IN',
+                speciesId: 'sp-2',
+                speciesName: 'Robalo Blanco',
+                boxes: 15,
+                kg: 375,
+                note: 'Compra Cooperativa Pesquera',
+                date: new Date(Date.now() - 86400000).toISOString()
+            },
+            {
+                id: 'mov-3',
+                type: 'OUT',
+                speciesId: 'sp-2',
+                speciesName: 'Robalo Blanco',
+                boxes: 3,
+                kg: 75,
+                note: 'Venta Restaurante La Palapa',
+                date: new Date(Date.now() - 3600000 * 5).toISOString()
+            },
+            {
+                id: 'mov-4',
+                type: 'IN',
+                speciesId: 'sp-3',
+                speciesName: 'Camarón Grande (U-15)',
+                boxes: 8,
+                kg: 120,
+                note: 'Recepción Cámara Fría #2',
+                date: new Date(Date.now() - 3600000 * 2).toISOString()
+            }
+        ];
+
+        // Inicialización al cargar la ventana
+        window.onload = function () {
+            loadData();
+            refreshAllUI();
+        };
+
+        function loadData() {
+            try {
+                const savedSpecies = localStorage.getItem(STORAGE_KEYS.SPECIES);
+                const savedMovements = localStorage.getItem(STORAGE_KEYS.MOVEMENTS);
+
+                if (savedSpecies) {
+                    speciesList = JSON.parse(savedSpecies);
+                } else {
+                    speciesList = JSON.parse(JSON.stringify(DEFAULT_SPECIES));
+                    saveData();
+                }
+
+                if (savedMovements) {
+                    movementsList = JSON.parse(savedMovements);
+                } else {
+                    movementsList = JSON.parse(JSON.stringify(DEFAULT_MOVEMENTS));
+                    saveData();
+                }
+            } catch (e) {
+                console.error('Error cargando almacenamiento local:', e);
+                speciesList = JSON.parse(JSON.stringify(DEFAULT_SPECIES));
+                movementsList = JSON.parse(JSON.stringify(DEFAULT_MOVEMENTS));
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.SPECIES, JSON.stringify(speciesList));
+                localStorage.setItem(STORAGE_KEYS.MOVEMENTS, JSON.stringify(movementsList));
+            } catch (e) {
+                showToast('Error al guardar en memoria local', 'error');
+            }
+        }
+
+        function refreshAllUI() {
+            updateDashboardStats();
+            renderInventory();
+            populateSpeciesDropdowns();
+            renderKardex();
+        }
+
+        // ==================== DASHBOARD Y ESTADÍSTICAS ====================
+        function updateDashboardStats() {
+            const totalBoxes = speciesList.reduce((sum, sp) => sum + Number(sp.boxes || 0), 0);
+            const totalKg = speciesList.reduce((sum, sp) => sum + Number(sp.totalKg || 0), 0);
+            const lowStockCount = speciesList.filter(sp => Number(sp.boxes) <= Number(sp.minBoxes || 3)).length;
+
+            document.getElementById('stat-total-boxes').textContent = formatNumber(totalBoxes);
+            document.getElementById('stat-total-kg').innerHTML = `${formatNumber(totalKg)} <span class="text-xs font-semibold">kg</span>`;
+            document.getElementById('stat-low-stock').textContent = lowStockCount;
+        }
+
+        function filterLowStock() {
+            switchTab('inventory');
+            setCategoryFilter('LOW');
+        }
+
+        // ==================== RENDERIZADO DE INVENTARIO ====================
+        function setCategoryFilter(cat) {
+            currentCategoryFilter = cat;
+            document.querySelectorAll('.cat-chip').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = 'cat-chip active px-3.5 py-1.5 rounded-full text-xs font-bold bg-ocean-800 text-white whitespace-nowrap transition shadow-xs';
+                } else {
+                    btn.className = 'cat-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition';
+                }
+            });
+            renderInventory();
+        }
+
+        function getCategoryBadge(category) {
+            if (category === 'Pescado') return { icon: '🐟', bg: 'bg-sky-50 text-sky-700 border-sky-200' };
+            if (category === 'Marisco') return { icon: '🦐', bg: 'bg-orange-50 text-orange-700 border-orange-200' };
+            return { icon: '🐙', bg: 'bg-purple-50 text-purple-700 border-purple-200' };
+        }
+
+        function renderInventory() {
+            const container = document.getElementById('inventory-list');
+            const query = document.getElementById('search-species').value.trim().toLowerCase();
+
+            const filtered = speciesList.filter(sp => {
+                const matchesQuery = sp.name.toLowerCase().includes(query) || sp.category.toLowerCase().includes(query);
+                if (!matchesQuery) return false;
+
+                if (currentCategoryFilter === 'ALL') return true;
+                if (currentCategoryFilter === 'LOW') return Number(sp.boxes) <= Number(sp.minBoxes || 3);
+                return sp.category === currentCategoryFilter;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center mat-card border border-slate-200/70">
+                        <span class="material-symbols-rounded text-4xl text-slate-300">phishing</span>
+                        <p class="text-sm font-bold text-slate-700 mt-2">No se encontraron especies</p>
+                        <p class="text-xs text-slate-400 mt-1">Intenta otro filtro o agrega una nueva especie.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(sp => {
+                const isLow = Number(sp.boxes) <= Number(sp.minBoxes || 3);
+                const badge = getCategoryBadge(sp.category);
+                
+                return `
+                <div class="bg-white rounded-3xl p-4 mat-card border ${isLow ? 'border-amber-300' : 'border-slate-200/70'} transition">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${badge.bg}">
+                                    ${badge.icon} ${sp.category}
+                                </span>
+                                <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                                    1 caja = ${sp.weightPerBox} kg
+                                </span>
+                                ${isLow ? `<span class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full flex items-center gap-0.5">⚠️ Stock bajo</span>` : ''}
+                            </div>
+                            <h3 class="text-base font-extrabold text-slate-900 mt-1.5">${escapeHTML(sp.name)}</h3>
+                        </div>
+
+                        <!-- Botones Editar / Eliminar -->
+                        <div class="flex items-center gap-1">
+                            <button onclick="openSpeciesModal('${sp.id}')" title="Editar especie" class="p-1.5 rounded-xl text-slate-400 hover:text-ocean-700 hover:bg-ocean-50 transition">
+                                <span class="material-symbols-rounded text-lg">edit</span>
+                            </button>
+                            <button onclick="promptDeleteSpecies('${sp.id}')" title="Eliminar especie" class="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                                <span class="material-symbols-rounded text-lg">delete</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bloques de Stock: Cajas vs Kilos Totales -->
+                    <div class="grid grid-cols-2 gap-2.5 mt-3">
+                        <div class="bg-slate-50 rounded-2xl p-2.5 border border-slate-200/80 flex items-center justify-between">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Existencia Cajas</p>
+                                <p class="text-lg font-extrabold text-slate-900 leading-tight mt-0.5">${formatNumber(sp.boxes)} <span class="text-xs font-semibold text-slate-500">cajas</span></p>
+                            </div>
+                            <span class="material-symbols-rounded text-slate-300 text-2xl">inventory_2</span>
+                        </div>
+
+                        <div class="bg-ocean-50/70 rounded-2xl p-2.5 border border-ocean-200/70 flex items-center justify-between">
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-wider text-ocean-700">Peso Total</p>
+                                <p class="text-lg font-extrabold text-ocean-900 leading-tight mt-0.5">${formatNumber(sp.totalKg)} <span class="text-xs font-semibold text-ocean-700">kg</span></p>
+                            </div>
+                            <span class="material-symbols-rounded text-ocean-300 text-2xl">scale</span>
+                        </div>
+                    </div>
+
+                    <!-- Acciones Rápidas Directas en Tarjeta -->
+                    <div class="grid grid-cols-2 gap-2 mt-3 pt-2.5 border-t border-slate-100">
+                        <button onclick="openMovementModal('IN', '${sp.id}')" class="android-ripple py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center gap-1">
+                            <span class="material-symbols-rounded text-base">add</span>
+                            <span>Entrada</span>
+                        </button>
+                        <button onclick="openMovementModal('OUT', '${sp.id}')" class="android-ripple py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs flex items-center justify-center gap-1">
+                            <span class="material-symbols-rounded text-base">remove</span>
+                            <span>Salida</span>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== GESTIÓN DE ENTRADAS Y SALIDAS ====================
+        function openMovementModal(type, preselectedSpeciesId = null) {
+            if (speciesList.length === 0) {
+                showToast('Primero agrega una especie al catálogo', 'warning');
+                openSpeciesModal();
+                return;
+            }
+
+            const isEntry = type === 'IN';
+            document.getElementById('mov-type').value = type;
+            document.getElementById('mov-modal-title').textContent = isEntry ? 'Registrar Entrada' : 'Registrar Salida';
+            document.getElementById('mov-modal-subtitle').textContent = isEntry ? 'Ingreso de cajas/kilos a cámara' : 'Venta, envío o merma de producto';
+            document.getElementById('mov-note-label').textContent = isEntry ? 'Proveedor / Embarcación / Nota' : 'Cliente / Destino / Motivo';
+            document.getElementById('mov-note').placeholder = isEntry ? 'Ej. Lancha San Pedro / Compra muelle' : 'Ej. Venta Restaurante / Envío Mérida';
+
+            const iconBox = document.getElementById('mov-modal-icon-box');
+            const icon = document.getElementById('mov-modal-icon');
+            const submitBtn = document.getElementById('mov-submit-btn');
+
+            if (isEntry) {
+                iconBox.className = 'w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center';
+                icon.textContent = 'add_box';
+                submitBtn.className = 'android-ripple w-full py-3.5 rounded-2xl font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 shadow-lg text-sm flex items-center justify-center gap-2';
+            } else {
+                iconBox.className = 'w-10 h-10 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center';
+                icon.textContent = 'indeterminate_check_box';
+                submitBtn.className = 'android-ripple w-full py-3.5 rounded-2xl font-extrabold text-white bg-rose-600 hover:bg-rose-700 shadow-lg text-sm flex items-center justify-center gap-2';
+            }
+
+            populateSpeciesDropdowns();
+            if (preselectedSpeciesId) {
+                document.getElementById('mov-species').value = preselectedSpeciesId;
+            }
+
+            document.getElementById('mov-boxes').value = '';
+            document.getElementById('mov-kg').value = '';
+            document.getElementById('mov-note').value = '';
+
+            onMovementSpeciesChange();
+            openModal('modal-movement');
+        }
+
+        function onMovementSpeciesChange() {
+            const spId = document.getElementById('mov-species').value;
+            const sp = speciesList.find(s => s.id === spId);
+            if (!sp) return;
+
+            document.getElementById('mov-stock-indicator').innerHTML = `
+                <span>Disponible: <strong class="text-slate-800">${formatNumber(sp.boxes)} cajas</strong> (${formatNumber(sp.totalKg)} kg)</span>
+                <span>Caja est.: <strong class="text-ocean-700">${sp.weightPerBox} kg</strong></span>
+            `;
+
+            updateMovementKgFromBoxes();
+        }
+
+        function updateMovementKgFromBoxes() {
+            const spId = document.getElementById('mov-species').value;
+            const sp = speciesList.find(s => s.id === spId);
+            const boxes = parseFloat(document.getElementById('mov-boxes').value);
+
+            if (sp && !isNaN(boxes) && boxes >= 0) {
+                const calculatedKg = (boxes * sp.weightPerBox).toFixed(2);
+                document.getElementById('mov-kg').value = parseFloat(calculatedKg);
+            } else {
+                document.getElementById('mov-kg').value = '';
+            }
+        }
+
+        function submitMovement(e) {
+            e.preventDefault();
+            const type = document.getElementById('mov-type').value;
+            const spId = document.getElementById('mov-species').value;
+            const boxes = parseFloat(document.getElementById('mov-boxes').value);
+            const kg = parseFloat(document.getElementById('mov-kg').value);
+            const note = document.getElementById('mov-note').value.trim() || (type === 'IN' ? 'Entrada general' : 'Salida general');
+
+            const spIndex = speciesList.findIndex(s => s.id === spId);
+            if (spIndex === -1) return;
+
+            const sp = speciesList[spIndex];
+
+            if (isNaN(boxes) || boxes <= 0 || isNaN(kg) || kg <= 0) {
+                showToast('Ingresa una cantidad válida de cajas y kilos', 'error');
+                return;
+            }
+
+            // Validar que no haya salida mayor al inventario disponible
+            if (type === 'OUT') {
+                if (boxes > Number(sp.boxes) + 0.001) {
+                    showToast(`Stock insuficiente: solo hay ${formatNumber(sp.boxes)} cajas disponibles`, 'error');
+                    return;
+                }
+                if (kg > Number(sp.totalKg) + 0.5) {
+                    showToast(`Peso insuficiente: solo hay ${formatNumber(sp.totalKg)} kg disponibles`, 'error');
+                    return;
+                }
+            }
+
+            // Actualizar inventario
+            if (type === 'IN') {
+                sp.boxes = roundTwo(Number(sp.boxes) + boxes);
+                sp.totalKg = roundTwo(Number(sp.totalKg) + kg);
+            } else {
+                sp.boxes = Math.max(0, roundTwo(Number(sp.boxes) - boxes));
+                sp.totalKg = Math.max(0, roundTwo(Number(sp.totalKg) - kg));
+            }
+
+            // Registrar en Kardex
+            const movement = {
+                id: 'mov-' + Date.now(),
+                type: type,
+                speciesId: sp.id,
+                speciesName: sp.name,
+                boxes: roundTwo(boxes),
+                kg: roundTwo(kg),
+                note: note,
+                date: new Date().toISOString()
+            };
+
+            movementsList.unshift(movement);
+            saveData();
+            refreshAllUI();
+            closeModal('modal-movement');
+
+            const actionLabel = type === 'IN' ? 'Entrada registrada' : 'Salida registrada';
+            showToast(`${actionLabel}: ${boxes} cajas (${kg} kg) de ${sp.name}`, 'success');
+        }
+
+        // ==================== CATÁLOGO DE ESPECIES (CRUD) ====================
+        function openSpeciesModal(speciesId = null) {
+            const form = document.getElementById('form-species');
+            form.reset();
+
+            if (speciesId) {
+                const sp = speciesList.find(s => s.id === speciesId);
+                if (!sp) return;
+                document.getElementById('species-modal-title').textContent = 'Editar Especie';
+                document.getElementById('sp-id').value = sp.id;
+                document.getElementById('sp-name').value = sp.name;
+                document.getElementById('sp-category').value = sp.category;
+                document.getElementById('sp-weight').value = sp.weightPerBox;
+                document.getElementById('sp-boxes').value = sp.boxes;
+                document.getElementById('sp-min-boxes').value = sp.minBoxes || 3;
+            } else {
+                document.getElementById('species-modal-title').textContent = 'Nueva Especie';
+                document.getElementById('sp-id').value = '';
+                document.getElementById('sp-weight').value = 20;
+                document.getElementById('sp-boxes').value = 0;
+                document.getElementById('sp-min-boxes').value = 3;
+            }
+
+            openModal('modal-species');
+        }
+
+        function submitSpecies(e) {
+            e.preventDefault();
+            const id = document.getElementById('sp-id').value;
+            const name = document.getElementById('sp-name').value.trim();
+            const category = document.getElementById('sp-category').value;
+            const weightPerBox = parseFloat(document.getElementById('sp-weight').value);
+            const boxes = parseFloat(document.getElementById('sp-boxes').value) || 0;
+            const minBoxes = parseInt(document.getElementById('sp-min-boxes').value) || 3;
+
+            if (!name || isNaN(weightPerBox) || weightPerBox <= 0) {
+                showToast('Verifica el nombre y peso por caja', 'error');
+                return;
+            }
+
+            if (id) {
+                // Editar existente
+                const idx = speciesList.findIndex(s => s.id === id);
+                if (idx !== -1) {
+                    speciesList[idx].name = name;
+                    speciesList[idx].category = category;
+                    speciesList[idx].weightPerBox = roundTwo(weightPerBox);
+                    speciesList[idx].boxes = roundTwo(boxes);
+                    speciesList[idx].totalKg = roundTwo(boxes * weightPerBox);
+                    speciesList[idx].minBoxes = minBoxes;
+                }
+                showToast(`Especie "${name}" actualizada`, 'success');
+            } else {
+                // Crear nueva
+                const newSpecies = {
+                    id: 'sp-' + Date.now(),
+                    name: name,
+                    category: category,
+                    weightPerBox: roundTwo(weightPerBox),
+                    boxes: roundTwo(boxes),
+                    totalKg: roundTwo(boxes * weightPerBox),
+                    minBoxes: minBoxes
+                };
+                speciesList.unshift(newSpecies);
+
+                if (boxes > 0) {
+                    movementsList.unshift({
+                        id: 'mov-' + Date.now(),
+                        type: 'IN',
+                        speciesId: newSpecies.id,
+                        speciesName: newSpecies.name,
+                        boxes: newSpecies.boxes,
+                        kg: newSpecies.totalKg,
+                        note: 'Inventario inicial registrado',
+                        date: new Date().toISOString()
+                    });
+                }
+                showToast(`"${name}" agregada al inventario`, 'success');
+            }
+
+            saveData();
+            refreshAllUI();
+            closeModal('modal-species');
+        }
+
+        function promptDeleteSpecies(id) {
+            const sp = speciesList.find(s => s.id === id);
+            if (!sp) return;
+
+            openConfirmDialog(
+                `¿Eliminar "${sp.name}"?`,
+                'Se eliminará esta especie del catálogo actual (el historial Kardex se conservará).',
+                () => {
+                    speciesList = speciesList.filter(s => s.id !== id);
+                    saveData();
+                    refreshAllUI();
+                    showToast(`Especie "${sp.name}" eliminada`, 'success');
+                }
+            );
+        }
+
+        // ==================== HISTORIAL KARDEX ====================
+        function renderKardex() {
+            const listEl = document.getElementById('kardex-list');
+            const filterSpecies = document.getElementById('kardex-filter-species').value;
+            const filterType = document.getElementById('kardex-filter-type').value;
+
+            const filtered = movementsList.filter(m => {
+                const matchSp = filterSpecies === 'ALL' || m.speciesId === filterSpecies;
+                const matchType = filterType === 'ALL' || m.type === filterType;
+                return matchSp && matchType;
+            });
+
+            document.getElementById('kardex-count').textContent = `${filtered.length} reg.`;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center mat-card border border-slate-200/70">
+                        <span class="material-symbols-rounded text-4xl text-slate-300">receipt_long</span>
+                        <p class="text-sm font-bold text-slate-700 mt-2">Sin movimientos registrados</p>
+                        <p class="text-xs text-slate-400 mt-1">Registra una entrada o salida para ver el historial.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(m => {
+                const isEntry = m.type === 'IN';
+                const dateObj = new Date(m.date);
+                const formattedDate = dateObj.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+                return `
+                <div class="bg-white rounded-2xl p-3.5 mat-card border border-slate-200/70 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-2xl shrink-0 flex items-center justify-center ${isEntry ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                            <span class="material-symbols-rounded text-xl">${isEntry ? 'arrow_downward' : 'arrow_upward'}</span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded ${isEntry ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                                    ${isEntry ? 'Entrada' : 'Salida'}
+                                </span>
+                                <span class="text-[11px] text-slate-400 truncate">${formattedDate}</span>
+                            </div>
+                            <h4 class="text-sm font-extrabold text-slate-900 truncate mt-0.5">${escapeHTML(m.speciesName)}</h4>
+                            <p class="text-xs text-slate-500 truncate">${escapeHTML(m.note)}</p>
+                        </div>
+                    </div>
+
+                    <div class="text-right shrink-0">
+                        <p class="text-sm font-extrabold ${isEntry ? 'text-emerald-600' : 'text-rose-600'}">
+                            ${isEntry ? '+' : '-'}${formatNumber(m.boxes)} cajas
+                        </p>
+                        <p class="text-xs font-bold text-slate-600">
+                            ${isEntry ? '+' : '-'}${formatNumber(m.kg)} kg
+                        </p>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== CALCULADORAS CAJAS <-> KILOS ====================
+        function populateSpeciesDropdowns() {
+            const optionsHTML = speciesList.map(sp => 
+                `<option value="${sp.id}">${escapeHTML(sp.name)} (${sp.weightPerBox} kg/caja)</option>`
+            ).join('');
+
+            // Select de movimiento
+            const movSelect = document.getElementById('mov-species');
+            const prevMov = movSelect.value;
+            movSelect.innerHTML = optionsHTML;
+            if (prevMov && speciesList.some(s => s.id === prevMov)) movSelect.value = prevMov;
+
+            // Select de filtro Kardex
+            const kardexSelect = document.getElementById('kardex-filter-species');
+            const prevKardex = kardexSelect.value;
+            kardexSelect.innerHTML = `<option value="ALL">Todas las especies</option>` + optionsHTML;
+            if (prevKardex) kardexSelect.value = prevKardex;
+
+            // Select de calculadoras
+            const customOption = `<option value="CUSTOM">Peso personalizado (manual)</option>`;
+            document.getElementById('tab-calc-species').innerHTML = optionsHTML + customOption;
+            document.getElementById('modal-calc-species').innerHTML = optionsHTML + customOption;
+
+            syncTabCalcWeight();
+            syncModalCalcWeight();
+        }
+
+        // Calculadora Pestaña
+        function syncTabCalcWeight() {
+            const val = document.getElementById('tab-calc-species').value;
+            const sp = speciesList.find(s => s.id === val);
+            if (sp) {
+                document.getElementById('tab-calc-weight-per-box').value = sp.weightPerBox;
+            }
+            calcTabBoxesToKg();
+        }
+
+        function calcTabBoxesToKg() {
+            const wpb = parseFloat(document.getElementById('tab-calc-weight-per-box').value) || 0;
+            const boxes = parseFloat(document.getElementById('tab-calc-boxes').value) || 0;
+            const kg = roundTwo(boxes * wpb);
+            document.getElementById('tab-calc-kg').value = kg;
+            document.getElementById('tab-calc-summary').textContent = `${boxes} caja(s) × ${wpb} kg = ${kg} kg`;
+        }
+
+        function calcTabKgToBoxes() {
+            const wpb = parseFloat(document.getElementById('tab-calc-weight-per-box').value) || 1;
+            const kg = parseFloat(document.getElementById('tab-calc-kg').value) || 0;
+            const boxes = roundTwo(kg / wpb);
+            document.getElementById('tab-calc-boxes').value = boxes;
+            document.getElementById('tab-calc-summary').textContent = `${kg} kg ÷ ${wpb} kg/caja = ${boxes} caja(s)`;
+        }
+
+        // Calculadora Modal Rápido
+        function syncModalCalcWeight() {
+            const val = document.getElementById('modal-calc-species').value;
+            const sp = speciesList.find(s => s.id === val);
+            if (sp) {
+                document.getElementById('modal-calc-wpb').value = sp.weightPerBox;
+            }
+            calcModalFromBoxes();
+        }
+
+        function calcModalFromBoxes() {
+            const wpb = parseFloat(document.getElementById('modal-calc-wpb').value) || 0;
+            const boxes = parseFloat(document.getElementById('modal-calc-boxes').value) || 0;
+            document.getElementById('modal-calc-kg').value = roundTwo(boxes * wpb);
+        }
+
+        function calcModalFromKg() {
+            const wpb = parseFloat(document.getElementById('modal-calc-wpb').value) || 1;
+            const kg = parseFloat(document.getElementById('modal-calc-kg').value) || 0;
+            document.getElementById('modal-calc-boxes').value = roundTwo(kg / wpb);
+        }
+
+        // ==================== EXPORTACIÓN CSV Y REINICIO ====================
+        function exportInventoryCSV() {
+            if (speciesList.length === 0) {
+                showToast('No hay datos para exportar', 'warning');
+                return;
+            }
+            let csv = '\uFEFFEspecie,Categoría,Peso Estándar por Caja (kg),Cajas Disponibles,Kilos Totales (kg),Stock Mínimo (Cajas)\n';
+            speciesList.forEach(sp => {
+                csv += `"${sp.name}","${sp.category}",${sp.weightPerBox},${sp.boxes},${sp.totalKg},${sp.minBoxes || 3}\n`;
+            });
+            downloadCSVFile(csv, `Inventario_Pesquero_${getTodayStr()}.csv`);
+            closeModal('modal-settings');
+            showToast('Inventario exportado a CSV', 'success');
+        }
+
+        function exportKardexCSV() {
+            if (movementsList.length === 0) {
+                showToast('No hay movimientos para exportar', 'warning');
+                return;
+            }
+            let csv = '\uFEFFFecha y Hora,Tipo,Especie,Cajas,Kilogramos (kg),Motivo / Nota\n';
+            movementsList.forEach(m => {
+                const tipo = m.type === 'IN' ? 'ENTRADA' : 'SALIDA';
+                const fecha = new Date(m.date).toLocaleString('es-MX');
+                csv += `"${fecha}","${tipo}","${m.speciesName}",${m.boxes},${m.kg},"${m.note.replace(/"/g, '""')}"\n`;
+            });
+            downloadCSVFile(csv, `Kardex_Movimientos_${getTodayStr()}.csv`);
+            closeModal('modal-settings');
+            showToast('Historial Kardex exportado a CSV', 'success');
+        }
+
+        function downloadCSVFile(csvContent, filename) {
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function promptResetDemoData() {
+            closeModal('modal-settings');
+            openConfirmDialog(
+                '¿Restaurar datos de ejemplo?',
+                'Se reemplazarán los datos actuales con Pulpo Maya, Robalo, Camarón, Sierra, Mero y Huachinango.',
+                () => {
+                    speciesList = JSON.parse(JSON.stringify(DEFAULT_SPECIES));
+                    movementsList = JSON.parse(JSON.stringify(DEFAULT_MOVEMENTS));
+                    saveData();
+                    refreshAllUI();
+                    showToast('Datos de ejemplo restaurados', 'success');
+                }
+            );
+        }
+
+        // ==================== NAVEGACIÓN Y UTILIDADES UI ====================
+        function switchTab(tabName) {
+            const views = ['inventory', 'kardex', 'converter'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                const btn = document.getElementById(`nav-${v}`);
+                const pill = btn.querySelector('.nav-pill');
+                const label = btn.querySelector('span:last-child');
+
+                if (v === tabName) {
+                    el.classList.remove('hidden');
+                    btn.classList.remove('text-slate-500');
+                    btn.classList.add('text-ocean-700');
+                    pill.classList.add('bg-ocean-100');
+                    label.classList.remove('font-semibold');
+                    label.classList.add('font-bold');
+                } else {
+                    el.classList.add('hidden');
+                    btn.classList.add('text-slate-500');
+                    btn.classList.remove('text-ocean-700');
+                    pill.classList.remove('bg-ocean-100');
+                    label.classList.add('font-semibold');
+                    label.classList.remove('font-bold');
+                }
+            });
+
+            if (tabName === 'kardex') renderKardex();
+        }
+
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function openConfirmDialog(title, message, onAccept) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const acceptBtn = document.getElementById('confirm-accept-btn');
+            acceptBtn.onclick = function () {
+                closeModal('modal-confirm');
+                onAccept();
+            };
+            openModal('modal-confirm');
+        }
+
+        let toastTimer = null;
+        function showToast(message, type = 'success') {
+            const snack = document.getElementById('snackbar');
+            const icon = document.getElementById('snackbar-icon');
+            const text = document.getElementById('snackbar-text');
+
+            text.textContent = message;
+            if (type === 'error') {
+                icon.textContent = 'error';
+                icon.className = 'material-symbols-rounded text-rose-400 text-lg';
+            } else if (type === 'warning') {
+                icon.textContent = 'warning';
+                icon.className = 'material-symbols-rounded text-amber-400 text-lg';
+            } else {
+                icon.textContent = 'check_circle';
+                icon.className = 'material-symbols-rounded text-emerald-400 text-lg';
+            }
+
+            snack.classList.remove('opacity-0', 'translate-y-4');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                snack.classList.add('opacity-0', 'translate-y-4');
+            }, 3200);
+        }
+
+        function roundTwo(num) {
+            return Math.round((num + Number.EPSILON) * 100) / 100;
+        }
+
+        function formatNumber(num) {
+            return Number(num || 0).toLocaleString('es-MX', { maximumFractionDigits: 2 });
+        }
+
+        function getTodayStr() {
+            return new Date().toISOString().slice(0, 10);
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
